@@ -9,7 +9,7 @@ topics:
   - cybersecurity
   - writeups
 is_template: false
-archived: false
+archived: true
 template:
   owner: neteye-platform
   repository: default-repository-template
