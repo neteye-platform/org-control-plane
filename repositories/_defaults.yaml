@@ -57,6 +57,7 @@ branch_rulesets:
           - "squash"
       required_status_checks:
         strict_required_status_checks_policy: true
+        do_not_enforce_on_create: true
         required_check:
           - context: "common-pull-request-checks / codeql-scan / CodeQL Scan"
             integration_id: 15368 # GH Actions
