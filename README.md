@@ -137,8 +137,8 @@ state.
 GitHub makes an archived repository read-only. Once GitHub has archived it,
 the control plane manages only the repository, its access and
 `dependabot_security_updates`. GitHub still accepts changes to the access of an
-archived repository, so removing the access from the state would remove it from
-GitHub too.
+archived repository, so removing the access from the configuration would remove
+it from GitHub too.
 
 1. A pull request sets `archived: true`. The plan archives the repository and
    changes nothing else.
