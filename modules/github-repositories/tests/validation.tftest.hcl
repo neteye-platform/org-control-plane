@@ -2,6 +2,10 @@
 
 mock_provider "github" {}
 
+variables {
+  owner = "acme"
+}
+
 run "missing_and_null_defaults_are_ignored" {
   command = plan
 

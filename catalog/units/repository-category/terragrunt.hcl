@@ -24,6 +24,8 @@ locals {
 }
 
 inputs = {
+  owner = include.root.locals.github_org
+
   settings = {
     defaults = {
       org      = yamldecode(file("${local.root_dir}/_defaults.yaml"))
