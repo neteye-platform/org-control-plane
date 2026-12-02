@@ -3,6 +3,8 @@
 mock_provider "github" {}
 
 variables {
+  owner = "acme"
+
   settings = {
     defaults = {
       org = {

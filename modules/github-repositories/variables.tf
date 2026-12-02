@@ -1,3 +1,8 @@
+variable "owner" {
+  description = "Organization that owns the repositories, as in the provider `owner`."
+  type        = string
+}
+
 variable "settings" {
   description = <<-EOT
     Repository settings in three tiers, from the most generic to the most specific:

@@ -1,3 +1,49 @@
+# GitHub makes an archived repository read-only. Terraform destroys before it
+# updates, so the child resources leave the configuration only once GitHub has
+# archived the repository: the provider then forgets them without a change.
+data "github_repositories" "archived" {
+  query = "org:${var.owner} archived:true fork:true"
+}
+
+locals {
+  archived_on_github = toset(data.github_repositories.archived.names)
+
+  frozen = toset([
+    for name, repo in local.repos : name
+    if coalesce(repo.archived, false) && contains(local.archived_on_github, name)
+  ])
+  unarchived = toset([
+    for name, repo in local.repos : name
+    if !coalesce(repo.archived, false) && contains(local.archived_on_github, name)
+  ])
+
+  managed_repos    = { for name, repo in local.repos : name => repo if !contains(local.frozen, name) }
+  managed_rulesets = { for key, rs in local.ruleset_configs : key => rs if !contains(local.frozen, rs.repo_name) }
+
+  # The rulesets forgotten while archived still exist on GitHub.
+  ruleset_imports = merge([
+    for name in local.unarchived : {
+      for rs in jsondecode(data.github_rest_api.rulesets[name].body) :
+      "${name}/${rs.name}" => "${name}:${rs.id}"
+      if rs.source_type == "Repository" && contains(keys(local.managed_rulesets), "${name}/${rs.name}")
+    }
+  ]...)
+}
+
+data "github_rest_api" "rulesets" {
+  for_each = local.unarchived
+
+  endpoint = "repos/${var.owner}/${each.key}/rulesets?per_page=100"
+}
+
+# Terraform ignores an import to an address that is already in the state.
+import {
+  for_each = local.ruleset_imports
+
+  to = github_repository_ruleset.rulesets[each.key]
+  id = each.value
+}
+
 resource "github_repository" "repos" {
   for_each = local.repos
 
@@ -45,6 +91,7 @@ resource "github_repository" "repos" {
   }
 }
 
+# Kept for archived repositories: the provider does not skip its deletion on one.
 resource "github_repository_dependabot_security_updates" "repos" {
   for_each = { for name, repo in local.repos : name => repo if repo.dependabot_security_updates != null }
 
@@ -61,7 +108,7 @@ data "github_user" "collaborators" {
 
 # Authoritative: removes every other team, collaborator and invitation.
 resource "github_repository_collaborators" "access" {
-  for_each = local.repos
+  for_each = local.managed_repos
 
   repository = github_repository.repos[each.key].name
 
@@ -103,7 +150,7 @@ removed {
 
 # Authoritative: deletes every other label, GitHub defaults included.
 resource "github_issue_labels" "labels" {
-  for_each = local.labels_by_repo
+  for_each = { for name, labels in local.labels_by_repo : name => labels if !contains(local.frozen, name) }
 
   repository = github_repository.repos[each.key].name
 
@@ -120,7 +167,7 @@ resource "github_issue_labels" "labels" {
 }
 
 resource "github_repository_ruleset" "rulesets" {
-  for_each    = local.ruleset_configs
+  for_each    = local.managed_rulesets
   name        = each.value.name
   repository  = github_repository.repos[each.value.repo_name].name
   target      = each.value.target
@@ -214,9 +261,5 @@ resource "github_repository_ruleset" "rulesets" {
       }
     }
 
-  }
-
-  lifecycle {
-    prevent_destroy = true
   }
 }

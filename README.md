@@ -129,8 +129,25 @@ inherited ruleset or add a new one. Ruleset fields merge one by one:
 | `rules.required_code_scanning.required_code_scanning_tool` | Merged by tool name, the most specific tier wins. |
 | `rules.merge_queue` | The most specific tier that sets it replaces the inherited object. |
 
-Repositories and rulesets have `prevent_destroy`: to remove one, first remove
-it from the state.
+Repositories have `prevent_destroy`: to remove one, first remove it from the
+state.
+
+### Archived repositories
+
+GitHub makes an archived repository read-only. Once GitHub has archived it,
+the control plane manages only the repository and
+`dependabot_security_updates`, as the provider documentation suggests:
+
+1. A pull request sets `archived: true`. The plan archives the repository and
+   changes nothing else.
+2. The next plan destroys its access, labels and rulesets. The provider only
+   removes them from the state: they stay on GitHub as they are.
+3. To unarchive, a pull request sets `archived: false`. The apply unarchives the
+   repository first, then applies the access, labels and rulesets. It imports
+   the rulesets that are still on GitHub by name, and creates the others.
+
+Archive in a pull request of its own: other changes to the same repository
+apply after the archive, when the repository is already read-only.
 
 ## Running locally
 
@@ -218,7 +235,8 @@ use it too.
 
 A stack that uses the catalog unit passes its values: `category`, `module`
 (the source of `github-repositories`) and, optionally, `dependencies`. See
-`repositories/terragrunt.stack.hcl`.
+`repositories/terragrunt.stack.hcl`. The unit reads the organization from
+`github_org` in the `locals` of `root.hcl`.
 
 ## Security
 
