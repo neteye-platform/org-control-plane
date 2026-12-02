@@ -135,16 +135,18 @@ state.
 ### Archived repositories
 
 GitHub makes an archived repository read-only. Once GitHub has archived it,
-the control plane manages only the repository and
-`dependabot_security_updates`, as the provider documentation suggests:
+the control plane manages only the repository, its access and
+`dependabot_security_updates`. GitHub still accepts changes to the access of an
+archived repository, so removing the access from the state would remove it from
+GitHub too.
 
 1. A pull request sets `archived: true`. The plan archives the repository and
    changes nothing else.
-2. The next plan destroys its access, labels and rulesets. The provider only
-   removes them from the state: they stay on GitHub as they are.
+2. The next plan destroys its labels and rulesets. The provider only removes
+   them from the state: they stay on GitHub as they are.
 3. To unarchive, a pull request sets `archived: false`. The apply unarchives the
-   repository first, then applies the access, labels and rulesets. It imports
-   the rulesets that are still on GitHub by name, and creates the others.
+   repository first, then applies the labels and rulesets. It imports the
+   rulesets that are still on GitHub by name, and creates the others.
 
 Archive in a pull request of its own: other changes to the same repository
 apply after the archive, when the repository is already read-only.

@@ -1,4 +1,4 @@
-# Archived repositories: only the repository and its Dependabot setting stay managed.
+# Archived repositories: only the repository, its access and Dependabot stay managed.
 
 mock_provider "github" {}
 
@@ -55,11 +55,11 @@ run "archived_on_github" {
     condition = (
       contains(keys(github_repository.repos), "archived") &&
       contains(keys(github_repository_dependabot_security_updates.repos), "archived") &&
-      !contains(keys(github_repository_collaborators.access), "archived") &&
+      contains(keys(github_repository_collaborators.access), "archived") &&
       !contains(keys(github_issue_labels.labels), "archived") &&
       !contains(keys(github_repository_ruleset.rulesets), "archived/main")
     )
-    error_message = "an archived repository must keep only the repository and its Dependabot setting"
+    error_message = "an archived repository must keep only the repository, its access and Dependabot"
   }
 
   assert {
@@ -105,10 +105,9 @@ run "unarchived_repositories_adopt_their_rulesets" {
   assert {
     condition = (
       github_repository.repos["back"].archived == false &&
-      contains(keys(github_repository_collaborators.access), "back") &&
       contains(keys(github_issue_labels.labels), "back") &&
       contains(keys(github_repository_ruleset.rulesets), "back/main")
     )
-    error_message = "an unarchived repository must get its child resources back"
+    error_message = "an unarchived repository must get its labels and rulesets back"
   }
 }

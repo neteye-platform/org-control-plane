@@ -1,6 +1,7 @@
-# GitHub makes an archived repository read-only. Terraform destroys before it
-# updates, so the child resources leave the configuration only once GitHub has
-# archived the repository: the provider then forgets them without a change.
+# GitHub makes the labels and rulesets of an archived repository read-only.
+# Terraform destroys before it updates, so they leave the configuration only
+# once GitHub has archived the repository: GitHub then refuses to delete them,
+# and the provider only removes them from the state.
 data "github_repositories" "archived" {
   query = "org:${var.owner} archived:true fork:true"
 }
@@ -17,7 +18,6 @@ locals {
     if !coalesce(repo.archived, false) && contains(local.archived_on_github, name)
   ])
 
-  managed_repos    = { for name, repo in local.repos : name => repo if !contains(local.frozen, name) }
   managed_rulesets = { for key, rs in local.ruleset_configs : key => rs if !contains(local.frozen, rs.repo_name) }
 
   # The rulesets forgotten while archived still exist on GitHub.
@@ -107,8 +107,9 @@ data "github_user" "collaborators" {
 }
 
 # Authoritative: removes every other team, collaborator and invitation.
+# Kept for archived repositories: GitHub still removes teams from one.
 resource "github_repository_collaborators" "access" {
-  for_each = local.managed_repos
+  for_each = local.repos
 
   repository = github_repository.repos[each.key].name
 
