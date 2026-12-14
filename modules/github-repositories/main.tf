@@ -166,23 +166,6 @@ resource "github_repository_collaborators" "access" {
   }
 }
 
-# Forgets the old per-team and per-user resources without removing the access.
-removed {
-  from = github_team_repository.access
-
-  lifecycle {
-    destroy = false
-  }
-}
-
-removed {
-  from = github_repository_collaborator.access
-
-  lifecycle {
-    destroy = false
-  }
-}
-
 # Authoritative: deletes every other label, GitHub defaults included.
 resource "github_issue_labels" "labels" {
   for_each = local.managed_labels

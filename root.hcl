@@ -31,7 +31,7 @@ remote_state {
 
   config = {
     bucket = local.tfstate_bucket
-    # Same key as before the stacks, for example repositories/ai/terraform.tfstate.
+    # Without the stack directory, for example repositories/ai/terraform.tfstate.
     key          = "${replace(path_relative_to_include(), ".terragrunt-stack/", "")}/terraform.tfstate"
     region       = local.aws_region
     encrypt      = true

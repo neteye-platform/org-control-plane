@@ -27,15 +27,6 @@ resource "github_organization_role_team" "roles" {
   }
 }
 
-# Forgets the old bindings without removing the roles: `roles` takes them over.
-removed {
-  from = github_organization_role_team.role_bindings
-
-  lifecycle {
-    destroy = false
-  }
-}
-
 data "github_organization_teams" "imported" {
   count = length(local.imported) > 0 ? 1 : 0
 
