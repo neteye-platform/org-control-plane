@@ -369,15 +369,21 @@ class PlanCommentTest(unittest.TestCase):
                     "change": {"actions": ["no-op"], "importing": {"id": "x"}},
                 },
                 {"address": "a.forget", "change": {"actions": ["forget"]}},
+                {
+                    "address": "a.forget_1",
+                    "previous_address": 'a.b["x"]',
+                    "change": {"actions": ["forget"]},
+                },
                 {"address": "a.replace", "change": {"actions": ["create", "delete"]}},
             ]
         }
         body = self.run_unit(self.write_plan("actions", plan, ""))[0]["body"]
         self.assertIn(
-            "1 to add, 0 to change, 1 to destroy, 1 to import, 1 to remove from state",
+            "1 to add, 0 to change, 1 to destroy, 1 to import, 2 to remove from state",
             body,
         )
         self.assertIn("| 📤 remove from state | `a.forget` |", body)
+        self.assertIn('| 📤 remove from state | `a.b["x"]` |', body)
         self.assertIn("| 📥 import | `a.import` |", body)
 
     def test_backticks_in_the_diff_do_not_close_the_code_block(self):

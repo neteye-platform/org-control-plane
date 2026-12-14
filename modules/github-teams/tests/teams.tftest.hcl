@@ -57,10 +57,15 @@ run "organization_roles" {
   command = plan
 
   assert {
+    condition     = length(data.github_organization_teams.imported) == 0
+    error_message = "the teams must be listed only for an import"
+  }
+
+  assert {
     condition = (
-      keys(github_organization_role_team.role_bindings) == ["auditors-ci_cd_admin", "auditors-security_manager"] &&
-      github_organization_role_team.role_bindings["auditors-security_manager"].role_id == 42 &&
-      github_organization_role_team.role_bindings["auditors-ci_cd_admin"].role_id == 43
+      keys(github_organization_role_team.roles) == ["auditors/ci_cd_admin", "auditors/security_manager"] &&
+      github_organization_role_team.roles["auditors/security_manager"].role_id == 42 &&
+      github_organization_role_team.roles["auditors/ci_cd_admin"].role_id == 43
     )
     error_message = "org roles must be resolved by name, one binding per team and role"
   }
@@ -81,7 +86,7 @@ run "unknown_organization_role" {
     }
   }
 
-  expect_failures = [github_organization_role_team.role_bindings]
+  expect_failures = [github_organization_role_team.roles]
 }
 
 run "team_name_must_match_its_key" {
@@ -94,4 +99,42 @@ run "team_name_must_match_its_key" {
   }
 
   expect_failures = [var.teams]
+}
+
+run "imports" {
+  command = plan
+
+  variables {
+    operations = { import = ["auditors", "not-in-the-files"] }
+  }
+
+  override_data {
+    target = data.github_organization_teams.imported[0]
+    values = {
+      teams = [{ name = "auditors", slug = "auditors" }]
+    }
+  }
+
+  # Mock providers cannot import.
+  override_resource {
+    target = github_team.teams["auditors"]
+  }
+
+  assert {
+    condition     = local.imported == toset(["auditors"])
+    error_message = "only the teams with a file must be imported"
+  }
+}
+
+run "a_team_in_two_operations" {
+  command = plan
+
+  variables {
+    operations = {
+      rename = [{ from = "old", to = "auditors" }]
+      forget = ["auditors"]
+    }
+  }
+
+  expect_failures = [var.operations]
 }

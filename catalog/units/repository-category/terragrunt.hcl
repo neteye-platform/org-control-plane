@@ -9,6 +9,17 @@ include "root" {
 
 terraform {
   source = values.module
+
+  # `removed` does not accept an instance, so the blocks come from the state.
+  before_hook "operations" {
+    commands = ["plan", "apply"]
+    execute = concat(
+      ["bash", "${get_terragrunt_dir()}/operations.sh"],
+      flatten([for r in local.operations.rename : ["--rename", r.from, r.to] if contains(keys(local.repositories), r.to)]),
+      flatten([for name in local.operations.import : ["--forget", name] if !contains(keys(local.repositories), name)]),
+      flatten([for name in local.operations.forget : ["--forget", name]]),
+    )
+  }
 }
 
 dependencies {
@@ -21,6 +32,16 @@ locals {
 
   # Files starting with "_" hold defaults.
   repository_files = [for f in fileset(local.category_dir, "*.yaml") : f if !startswith(f, "_")]
+  repositories = {
+    for f in local.repository_files :
+    trimsuffix(f, ".yaml") => yamldecode(file("${local.category_dir}/${f}"))
+  }
+
+  operations_file = "${local.root_dir}/_operations.yaml"
+  operations = merge(
+    { rename = [], import = [], forget = [] },
+    yamldecode(fileexists(local.operations_file) ? file(local.operations_file) : "{}"),
+  )
 }
 
 inputs = {
@@ -31,9 +52,8 @@ inputs = {
       org      = yamldecode(file("${local.root_dir}/_defaults.yaml"))
       category = yamldecode(file("${local.category_dir}/_defaults.yaml"))
     }
-    repositories = {
-      for f in local.repository_files :
-      trimsuffix(f, ".yaml") => yamldecode(file("${local.category_dir}/${f}"))
-    }
+    repositories = local.repositories
   }
+
+  operations = local.operations
 }

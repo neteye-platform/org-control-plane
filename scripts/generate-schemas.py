@@ -254,6 +254,16 @@ def build() -> dict[str, dict]:
         "repository-org-defaults.schema.json": document(
             "Repository org defaults", repositories_source, org_defaults
         ),
+        "repository-operations.schema.json": document(
+            "Repository operations",
+            repositories_source,
+            variable_type("github-repositories", "operations"),
+        ),
+        "team-operations.schema.json": document(
+            "Team operations",
+            "modules/github-teams/variables.tf",
+            variable_type("github-teams", "operations"),
+        ),
         "team.schema.json": document(
             "Team",
             "modules/github-teams/variables.tf",

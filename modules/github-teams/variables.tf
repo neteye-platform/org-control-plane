@@ -24,3 +24,32 @@ variable "teams" {
     error_message = "The \"name\" of a team must match its key."
   }
 }
+
+variable "operations" {
+  description = "Changes to the state of the teams, see the README. The module imports the teams, and teams/terragrunt.hcl generates the moved and removed blocks."
+  type = object({
+    # Renamed teams. The file of the team has the new name.
+    rename = optional(list(object({
+      # Old name of the team.
+      from = string
+      # New name of the team.
+      to = string
+    })), [])
+    # Teams created by hand, to import.
+    import = optional(set(string), [])
+    # Teams that the control plane stops managing, without a file. They stay on GitHub.
+    forget = optional(set(string), [])
+  })
+  default  = {}
+  nullable = false
+
+  validation {
+    condition = length(distinct(concat(
+      var.operations.rename[*].from,
+      var.operations.rename[*].to,
+      tolist(var.operations.import),
+      tolist(var.operations.forget),
+    ))) == 2 * length(var.operations.rename) + length(var.operations.import) + length(var.operations.forget)
+    error_message = "A team can be in one operation only."
+  }
+}

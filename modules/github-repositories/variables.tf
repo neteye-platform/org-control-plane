@@ -272,3 +272,32 @@ variable "settings" {
     error_message = "The \"name\" of a repository must match its key."
   }
 }
+
+variable "operations" {
+  description = "Changes to the state of the repositories, see the README. The module imports the repositories, and the catalog unit generates the moved and removed blocks."
+  type = object({
+    # Renamed repositories. The file of the repository has the new name.
+    rename = optional(list(object({
+      # Old name of the repository.
+      from = string
+      # New name of the repository.
+      to = string
+    })), [])
+    # Repositories to import into the category of their file: created by hand or moved from another category. The other categories forget them.
+    import = optional(set(string), [])
+    # Repositories that the control plane stops managing, without a file. They stay on GitHub.
+    forget = optional(set(string), [])
+  })
+  default  = {}
+  nullable = false
+
+  validation {
+    condition = length(distinct(concat(
+      var.operations.rename[*].from,
+      var.operations.rename[*].to,
+      tolist(var.operations.import),
+      tolist(var.operations.forget),
+    ))) == 2 * length(var.operations.rename) + length(var.operations.import) + length(var.operations.forget)
+    error_message = "A repository can be in one operation only."
+  }
+}
