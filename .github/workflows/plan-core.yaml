@@ -218,7 +218,8 @@ jobs:
                 } else {
                   return [];
                 }
-                return [{ address, action }];
+                // A forgotten instance first moves to its own resource.
+                return [{ address: (action === 'forget' && previous_address) || address, action }];
               });
               return resources.sort(
                 (a, b) => ORDER.indexOf(a.action) - ORDER.indexOf(b.action) || a.address.localeCompare(b.address),

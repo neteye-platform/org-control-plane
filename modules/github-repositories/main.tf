@@ -18,11 +18,17 @@ locals {
     if !coalesce(repo.archived, false) && contains(local.archived_on_github, name)
   ])
 
-  managed_rulesets = { for key, rs in local.ruleset_configs : key => rs if !contains(local.frozen, rs.repo_name) }
+  managed_rulesets         = { for key, rs in local.ruleset_configs : key => rs if !contains(local.frozen, rs.repo_name) }
+  managed_labels           = { for name, labels in local.labels_by_repo : name => labels if !contains(local.frozen, name) }
+  managed_security_updates = { for name, repo in local.repos : name => repo if repo.dependabot_security_updates != null }
 
-  # The rulesets forgotten while archived still exist on GitHub.
+  imported = toset([for name in var.operations.import : name if contains(keys(local.repos), name)])
+
+  # The rulesets of an imported repository, or forgotten while archived, still
+  # exist on GitHub.
+  ruleset_lookups = setunion(local.unarchived, setsubtract(local.imported, local.frozen))
   ruleset_imports = merge([
-    for name in local.unarchived : {
+    for name in local.ruleset_lookups : {
       for rs in jsondecode(data.github_rest_api.rulesets[name].body) :
       "${name}/${rs.name}" => "${name}:${rs.id}"
       if rs.source_type == "Repository" && contains(keys(local.managed_rulesets), "${name}/${rs.name}")
@@ -31,7 +37,7 @@ locals {
 }
 
 data "github_rest_api" "rulesets" {
-  for_each = local.unarchived
+  for_each = local.ruleset_lookups
 
   endpoint = "repos/${var.owner}/${each.key}/rulesets?per_page=100"
 }
@@ -42,6 +48,34 @@ import {
 
   to = github_repository_ruleset.rulesets[each.key]
   id = each.value
+}
+
+import {
+  for_each = local.imported
+
+  to = github_repository.repos[each.key]
+  id = each.key
+}
+
+import {
+  for_each = local.imported
+
+  to = github_repository_collaborators.access[each.key]
+  id = each.key
+}
+
+import {
+  for_each = setintersection(local.imported, keys(local.managed_labels))
+
+  to = github_issue_labels.labels[each.key]
+  id = each.key
+}
+
+import {
+  for_each = setintersection(local.imported, keys(local.managed_security_updates))
+
+  to = github_repository_dependabot_security_updates.repos[each.key]
+  id = each.key
 }
 
 resource "github_repository" "repos" {
@@ -93,7 +127,7 @@ resource "github_repository" "repos" {
 
 # Kept for archived repositories: the provider does not skip its deletion on one.
 resource "github_repository_dependabot_security_updates" "repos" {
-  for_each = { for name, repo in local.repos : name => repo if repo.dependabot_security_updates != null }
+  for_each = local.managed_security_updates
 
   repository = github_repository.repos[each.key].name
   enabled    = each.value.dependabot_security_updates
@@ -151,7 +185,7 @@ removed {
 
 # Authoritative: deletes every other label, GitHub defaults included.
 resource "github_issue_labels" "labels" {
-  for_each = { for name, labels in local.labels_by_repo : name => labels if !contains(local.frozen, name) }
+  for_each = local.managed_labels
 
   repository = github_repository.repos[each.key].name
 

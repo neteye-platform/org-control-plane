@@ -16,7 +16,9 @@ says so.
 ```text
 org-settings/settings.yaml          organization settings
 teams/teams/<team>.yaml             one file per team
+teams/_operations.yaml              state operations of the teams
 repositories/_defaults.yaml         defaults of all repositories
+repositories/_operations.yaml       state operations, see [Operations](#operations)
 repositories/<category>/_defaults.yaml   defaults of a category (`{}` if none)
 repositories/<category>/<repo>.yaml one file per repository
 modules/                            Terraform modules
@@ -60,6 +62,20 @@ One file per team in `teams/teams/`. The file name must match `name`.
 | `notification_setting` | `notifications_enabled` or `notifications_disabled` (required). |
 | `parent_team_id` | ID of the parent team (optional). |
 | `org_roles` | Organization roles assigned to the team, by name (optional). |
+
+The control plane deletes a team when its file is removed. To keep a team on
+GitHub, use `teams/_operations.yaml`, as for the repositories (see
+[Operations](#operations)):
+
+| Change | Team file | `_operations.yaml` |
+| --- | --- | --- |
+| Rename a team | Rename the file and change `name`. | `rename: [{from: <old>, to: <new>}]` |
+| Manage a team created by hand | Add the file. | `import: [<name>]` |
+| Stop managing a team | Remove the file. | `forget: [<name>]` |
+
+A rename changes the slug of the team: change `team_access` and
+`extra_team_access` in the repository files and in the defaults, in the same
+pull request. The teams apply before the repositories.
 
 ## Repositories
 
@@ -129,8 +145,8 @@ inherited ruleset or add a new one. Ruleset fields merge one by one:
 | `rules.required_code_scanning.required_code_scanning_tool` | Merged by tool name, the most specific tier wins. |
 | `rules.merge_queue` | The most specific tier that sets it replaces the inherited object. |
 
-Repositories have `prevent_destroy`: to remove one, first remove it from the
-state.
+Repositories have `prevent_destroy`: to stop managing one, use `forget`, see
+[Operations](#operations).
 
 ### Archived repositories
 
@@ -150,6 +166,38 @@ it from GitHub too.
 
 Archive in a pull request of its own: other changes to the same repository
 apply after the archive, when the repository is already read-only.
+
+### Operations
+
+Some changes need an operation on the state. The files of the repositories
+always show the result, and `repositories/_operations.yaml` tells Terraform how
+to get there:
+
+| Change | Repository file | `_operations.yaml` |
+| --- | --- | --- |
+| Rename a repository | Rename the file and change `name`. | `rename: [{from: <old>, to: <new>}]` |
+| Move a repository to another category | Move the file. | `import: [<name>]` |
+| Manage a repository created by hand | Add the file. | `import: [<name>]` |
+| Stop managing a repository | Remove the file. | `forget: [<name>]` |
+
+The plan shows the operations and changes nothing. The apply does them:
+
+- `rename` renames the repository on GitHub, which redirects the old name. The
+  labels and the Dependabot setting get a new instance, so the labels stay on
+  the issues.
+- `import` imports the repository, its access, labels, Dependabot setting and
+  rulesets into the category of its file. The plan shows the differences from
+  the file. The other categories remove the repository from their state.
+- `forget` removes the repository from the state. It stays on GitHub as it is.
+
+Before the plan and the apply, `operations.sh` of the catalog unit reads the
+state and writes the `moved` and `removed` blocks of the operations, because
+`removed` does not accept a single instance of a resource. An operation that is
+already done has no effect, so a failed apply can run again. Empty the file in
+a later pull request.
+
+Rename and move a repository in two pull requests: the import looks for the new
+name, which does not exist yet.
 
 ## Running locally
 
@@ -206,7 +254,8 @@ repository variable and the `NETEYE_APP_PRIVATE_KEY` repository secret.
   resources, with a mocked provider (run `terraform init -backend=false`
   first).
 - `python3 -m unittest discover -s tests` tests the schema generator and the
-  scripts of the workflows. It needs `node`, `bash` and `jq`.
+  scripts of the workflows and of the catalog unit. It needs `node`, `bash` and
+  `jq`.
 
 CI runs both: the first in the plan workflow, the second with the pre-commit
 hooks.
@@ -238,7 +287,8 @@ use it too.
 A stack that uses the catalog unit passes its values: `category`, `module`
 (the source of `github-repositories`) and, optionally, `dependencies`. See
 `repositories/terragrunt.stack.hcl`. The unit reads the organization from
-`github_org` in the `locals` of `root.hcl`.
+`github_org` in the `locals` of `root.hcl`, and the operations from
+`repositories/_operations.yaml` when the file exists.
 
 ## Security
 

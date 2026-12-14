@@ -134,6 +134,14 @@ repos:
         files: ^repositories/[^/]+/_defaults\.yaml$
         args: [--schemafile, schemas/repository-category-defaults.schema.json]
       - id: check-jsonschema
+        name: validate repository operations
+        files: ^repositories/_operations\.yaml$
+        args: [--schemafile, schemas/repository-operations.schema.json]
+      - id: check-jsonschema
+        name: validate team operations
+        files: ^teams/_operations\.yaml$
+        args: [--schemafile, schemas/team-operations.schema.json]
+      - id: check-jsonschema
         name: validate team files
         files: ^teams/teams/[^/]+\.yaml$
         args: [--schemafile, schemas/team.schema.json]
