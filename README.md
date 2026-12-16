@@ -245,8 +245,8 @@ CI treats every value under the prefix as a secret: it masks the values in the
 logs and removes them from the plan comments.
 
 A second GitHub App writes the plan comments, so it needs "Pull requests:
-write" on this repository. Only CI uses it, with the `NETEYE_APP_ID`
-repository variable and the `NETEYE_APP_PRIVATE_KEY` repository secret.
+write" on this repository. Only CI uses it, with the `NETEYE_APP_CLIENT_ID`
+organization variable and the `NETEYE_APP_PRIVATE_KEY` repository secret.
 
 ## Tests
 

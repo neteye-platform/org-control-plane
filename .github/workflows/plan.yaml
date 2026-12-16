@@ -19,7 +19,7 @@ jobs:
       # Same as in root.hcl.
       aws_region: eu-south-1
       ssm_prefix: /org-control-plane
-      neteye_app_id: ${{ vars.NETEYE_APP_ID }}
+      neteye_app_client_id: ${{ vars.NETEYE_APP_CLIENT_ID }}
     secrets:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
