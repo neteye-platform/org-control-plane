@@ -3,8 +3,8 @@ name: Terragrunt Plan (Core)
 on:
   workflow_call:
     inputs:
-      neteye_app_id:
-        description: "ID of the GitHub App that writes the pull request comments"
+      neteye_app_client_id:
+        description: "Client ID of the GitHub App that writes the pull request comments"
         type: string
         required: true
       aws_region:
@@ -169,7 +169,7 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ inputs.neteye_app_id }}
+          client-id: ${{ inputs.neteye_app_client_id }}
           private-key: ${{ secrets.NETEYE_APP_PRIVATE_KEY }}
           permission-pull-requests: write
 
