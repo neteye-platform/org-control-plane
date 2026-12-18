@@ -11,7 +11,7 @@ allow_auto_merge: true
 merge_commit_title: MERGE_MESSAGE
 merge_commit_message: PR_TITLE
 squash_merge_commit_title: PR_TITLE
-squash_merge_commit_message: COMMIT_MESSAGES
+squash_merge_commit_message: BLANK
 delete_branch_on_merge: true
 auto_init: false
 allow_update_branch: true
